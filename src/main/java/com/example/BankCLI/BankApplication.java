@@ -1,0 +1,138 @@
+package com.example.BankCLI;
+
+import java.util.Scanner;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+// import org.springframework.boot.autoconfigure.security.SecurityProperties.User;
+
+import com.example.BankCLI.services.UserService;
+import com.example.BankCLI.models.UserModel;
+
+// spring init --build=maven --java-version=17 --dependencies=web BankCLI - to set spring environment
+// mvn spring-boot:run
+
+@SpringBootApplication
+public class BankApplication implements CommandLineRunner {
+	@Autowired
+
+	private UserService userService;
+
+	private UserModel loggedInUser = null;
+
+	public static void main(String[] args) {
+		SpringApplication.run(BankApplication.class, args);
+	}
+
+	@Override
+	public void run(String... args) throws Exception {
+		Scanner scanner = new Scanner(System.in);
+		System.out.println("=== Welcome to Bank CLI ===");
+
+		boolean running = true;
+
+		while (running) {
+			if (loggedInUser == null) {
+				// Main Menu
+				System.out.println("\n Choose an option to continue");
+				System.out.println("1. Create an account");
+				System.out.println("2. Login");
+				System.out.println("3. Exit");
+				System.out.print("Enter choice: ");
+				int choice = scanner.nextInt();
+				scanner.nextLine();
+
+				switch (choice) {
+					case 1:
+						handleUserRegistration(scanner);
+						break;
+
+					case 2:
+						handleLogin(scanner);
+						break;
+
+					case 3:
+						System.out.println("Exiting Bank ClI, See you Soon!");
+						running = false;
+						break;
+
+					default:
+						System.out.println("Invalid Choice. Try again!");
+
+				}
+				// Loggin Menu
+			} else {
+				System.out.println("\n=== Logged in as " + loggedInUser.getUsername() + " === ");
+				System.out.println("1. View Account Info");
+				// System.out.println(". Transfer");
+				// System.out.println(". Withdraw");
+				// System.out.println(". Transactions");
+				System.out.println("2. Logout");
+				System.out.println("3. Exit");
+				System.out.print("Enter choice: ");
+
+				int choice = scanner.nextInt();
+				scanner.nextLine();
+
+				switch (choice) {
+					case 1:
+						userService.viewAccountDetails(loggedInUser);
+						break;
+					case 2:
+						loggedInUser = null;
+						System.out.println("logged out successfully");
+						break;
+					case 3:
+						System.out.println("Exiting Bank CLI...");
+						running = false;
+						break;
+
+					default:
+						System.out.println("Invalid Choice. Try Again! ");
+						break;
+				}
+			}
+
+		}
+		scanner.close();
+	}
+
+	private void handleUserRegistration(Scanner scanner) {
+		System.out.println("Enter email: ");
+		String email = scanner.nextLine();
+
+		System.out.println("Enter username: ");
+		String username = scanner.nextLine();
+
+		System.out.println("set password: ");
+		String password = scanner.nextLine();
+
+		try {
+			var newUser = userService.registerUser(email, password, username);
+			System.out.println("\n Your Account has been created successfully");
+			System.out.println("Username " + newUser.getUsername());
+			System.out.println("Account number " + newUser.getAccount().getAccountNumber());
+		} catch (Exception e) {
+			System.out.println("Error creating user " + e.getMessage());
+		}
+	}
+
+	private void handleLogin (Scanner scanner) {
+		System.out.println("Enter email: ");
+		String email = scanner.nextLine();
+
+		System.out.println("Enter pasword: ");
+		String password = scanner.nextLine();
+
+		var user = userService.login(email, password);
+		if (user != null) {
+			loggedInUser = user;
+			System.out.println("\n Login successful! Welcome, " + user.getUsername());
+		} else {
+			System.out.println("Login failed. Invalid Credentials, Try again!");
+		}
+	}
+
+}
