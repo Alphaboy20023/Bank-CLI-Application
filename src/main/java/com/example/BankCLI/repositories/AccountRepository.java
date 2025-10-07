@@ -8,5 +8,6 @@ import java.util.Optional;
 @Repository
 public interface AccountRepository extends JpaRepository<AccountModel, Long> {
     Optional<AccountModel> findByAccountNumber(String accountNumber);
+    // Optional<AccountModel> findById(String accountId);
     
 }

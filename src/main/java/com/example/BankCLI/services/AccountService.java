@@ -4,9 +4,12 @@ import com.example.BankCLI.models.AccountModel;
 import com.example.BankCLI.models.UserModel;
 import com.example.BankCLI.repositories.UserRepository;
 import com.example.BankCLI.repositories.AccountRepository;
+import com.example.BankCLI.services.TransactionService;
+
+
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +22,9 @@ public class AccountService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private TransactionService transactionService;
 
     // create a new account for user
     public AccountModel createAccount(Long userId) {
@@ -71,7 +77,7 @@ public class AccountService {
         return accountRepository.save(account);
     }
 
-    // transfer
+
     public void transfer(String fromAccountNumber, String toAccountNumber, BigDecimal amount) {
         if (fromAccountNumber.equals(toAccountNumber)) {
             throw new RuntimeException("Cannot transfer to the same account");
@@ -92,6 +98,13 @@ public class AccountService {
 
         accountRepository.save(fromAccount);
         accountRepository.save(toAccount);
+
+        transactionService.recordTransaction(fromAccount, toAccount, "TRANSFER", amount);
+    }
+
+    public AccountModel getAccountByNumber(String accountNumber) {
+        return accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
     }
 
     // get account balance
@@ -101,7 +114,6 @@ public class AccountService {
 
         return account.getBalance();
     }
-
 
     // auto generates account
     private String generateAccountNumber() {

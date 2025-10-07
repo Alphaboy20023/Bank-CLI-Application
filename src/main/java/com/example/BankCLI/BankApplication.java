@@ -1,5 +1,6 @@
 package com.example.BankCLI;
 
+import java.math.BigDecimal;
 import java.util.Scanner;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,17 +9,33 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 // import org.springframework.boot.autoconfigure.security.SecurityProperties.User;
 
+import com.example.BankCLI.services.AccountService;
+import com.example.BankCLI.services.TransactionService;
 import com.example.BankCLI.services.UserService;
+import com.example.BankCLI.models.AccountModel;
+import com.example.BankCLI.models.TransactionModel;
 import com.example.BankCLI.models.UserModel;
+import com.example.BankCLI.repositories.AccountRepository;
+
+import java.util.List;
 
 // spring init --build=maven --java-version=17 --dependencies=web BankCLI - to set spring environment
 // mvn spring-boot:run
 
 @SpringBootApplication
 public class BankApplication implements CommandLineRunner {
-	@Autowired
 
+	@Autowired
 	private UserService userService;
+
+	@Autowired
+	private AccountService accountService;
+
+	@Autowired
+	private TransactionService transactionService;
+
+	@Autowired
+	private AccountRepository accountRepository;
 
 	private UserModel loggedInUser = null;
 
@@ -66,33 +83,89 @@ public class BankApplication implements CommandLineRunner {
 			} else {
 				System.out.println("\n=== Logged in as " + loggedInUser.getUsername() + " === ");
 				System.out.println("1. View Account Info");
-				// System.out.println(". Transfer");
-				// System.out.println(". Withdraw");
-				// System.out.println(". Transactions");
-				System.out.println("2. Logout");
-				System.out.println("3. Exit");
+				System.out.println("2. Transfer");
+				System.out.println("3. Withdraw");
+				System.out.println("4. Transactions");
+				System.out.println("5. Logout");
+				System.out.println("6. Exit");
 				System.out.print("Enter choice: ");
 
 				int choice = scanner.nextInt();
 				scanner.nextLine();
 
 				switch (choice) {
-					case 1:
-						userService.viewAccountDetails(loggedInUser);
-						break;
-					case 2:
+					// account details
+					case 1 -> userService.viewAccountDetails(loggedInUser);
+
+					// Transfer
+					case 2 -> {
+						String fromAccountNumber = loggedInUser.getAccount().getAccountNumber();
+
+						System.out.print("Enter recipient account number: ");
+						String toAccountNumber = scanner.nextLine();
+
+						System.out.print("Enter amount to transfer: ");
+						BigDecimal amount = scanner.nextBigDecimal();
+						scanner.nextLine();
+
+						AccountModel recipientAccount = accountRepository.findByAccountNumber(toAccountNumber)
+								.orElseThrow(() -> new RuntimeException("Receiver account not found"));
+
+						String client = recipientAccount.getUser().getUsername();
+
+						try {
+							accountService.transfer(fromAccountNumber, toAccountNumber, amount);
+							System.out.println("Transfer to " + client + " Successful");
+						} catch (Exception e) {
+							System.out.println("Transfer failed: " + e.getMessage());
+						}
+					}
+
+					// Withdraw
+					case 3 -> {
+						String accountNumber = loggedInUser.getAccount().getAccountNumber();
+
+						System.out.print("Enter amount to withdraw: ");
+						BigDecimal amount = scanner.nextBigDecimal();
+						scanner.nextLine();
+
+						try {
+							accountService.withdraw(accountNumber, amount);
+							System.out.println("Withdrawal successful!");
+						} catch (Exception e) {
+							System.out.println("Withdrawal failed: " + e.getMessage());
+						}
+					}
+					// view transactions
+					case 4 -> {
+						AccountModel account = loggedInUser.getAccount();
+						List<TransactionModel> transactions = transactionService.getTransactionsByAccount(account);
+
+						if (transactions.isEmpty()) {
+							System.out.println("No transactions found.");
+						} else {
+							System.out.println("\n=== Transaction History ===");
+							for (TransactionModel txn : transactions) {
+								System.out.println(
+										txn.getType() + " | ₦" + txn.getAmount() + " | "
+												+ txn.getTimestamp());
+							}
+						}
+					}
+
+					case 5 -> {
 						loggedInUser = null;
-						System.out.println("logged out successfully");
-						break;
-					case 3:
+						System.out.println("Logged out successfully");
+					}
+
+					case 6 -> {
 						System.out.println("Exiting Bank CLI...");
 						running = false;
-						break;
+					}
 
-					default:
-						System.out.println("Invalid Choice. Try Again! ");
-						break;
+					default -> System.out.println("Invalid Choice. Try Again!");
 				}
+
 			}
 
 		}
@@ -114,12 +187,14 @@ public class BankApplication implements CommandLineRunner {
 			System.out.println("\n Your Account has been created successfully");
 			System.out.println("Username " + newUser.getUsername());
 			System.out.println("Account number " + newUser.getAccount().getAccountNumber());
+			System.out.println("Balance: ₦" + newUser.getAccount().getBalance());
+
 		} catch (Exception e) {
 			System.out.println("Error creating user " + e.getMessage());
 		}
 	}
 
-	private void handleLogin (Scanner scanner) {
+	private void handleLogin(Scanner scanner) {
 		System.out.println("Enter email: ");
 		String email = scanner.nextLine();
 

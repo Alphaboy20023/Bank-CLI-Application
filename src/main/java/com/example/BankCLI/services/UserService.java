@@ -63,7 +63,7 @@ public class UserService {
 
         if (user.getAccount() != null) {
             System.out.println("Account Number: " + user.getAccount().getAccountNumber());
-            System.out.println("Balance: $" + user.getAccount().getBalance());
+            System.out.println("Balance: ₦" + user.getAccount().getBalance());
             System.out.println("Account Type: " + user.getAccount().getAccountType());
         } else {
             System.out.println("No linked account found for this user.");

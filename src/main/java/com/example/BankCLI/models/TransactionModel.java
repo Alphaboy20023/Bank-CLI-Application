@@ -1,10 +1,8 @@
 package com.example.BankCLI.models;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-
-import java.time.LocalDateTime;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "transactions")
@@ -12,55 +10,54 @@ public class TransactionModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
+
+    // For transfers, both accounts are used.
+    // For deposits, only toAccount is set.
+    // For withdrawals, only fromAccount is set.
+    @ManyToOne
+    @JoinColumn(name = "from_account_id")
+    private AccountModel fromAccount;
+
+    @ManyToOne
+    @JoinColumn(name = "to_account_id")
+    private AccountModel toAccount;
 
     @Column(nullable = false)
-    @NotBlank
-    private String transactionType; // deposit withdrawal or transfers
+    private String type; // "DEPOSIT", "WITHDRAWAL", "TRANSFER"
 
     @Column(nullable = false)
-    @NotBlank
     private BigDecimal amount;
 
     @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private LocalDateTime timestamp;
 
-
+    // constructor
+    public TransactionModel() {}
 
     @ManyToOne
-    @JoinColumn(name = "account_id", nullable = false)
+    @JoinColumn(name = "account_id") // foreign key 
     private AccountModel account;
 
-    public TransactionModel() {
-    }
-
-    // model constructor
-    public TransactionModel(String transactionType, BigDecimal amount, AccountModel account) {
-        this.transactionType = transactionType;
-        this.amount = amount;
-        this.account = account;
-    }
-
     @PrePersist
-    protected void onCreate()
-    { this.createdAt = LocalDateTime.now(); }
+    protected void onCreate() {
+        this.timestamp = LocalDateTime.now();
+    }
 
     // getters
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
-    public String getTransactionType() {
-        return transactionType;
-    }
+    public AccountModel getFromAccount() { return fromAccount; }
+    public AccountModel getToAccount() { return toAccount; }
 
-    public BigDecimal getAmount() {
-        return amount;
-    }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-
+    public String getType() { return type; }
+    public BigDecimal getAmount() { return amount; }
+    public LocalDateTime getTimestamp() { return timestamp; }
 
     // setters
-    public void setTransactionType(String transactionType) { this.transactionType = transactionType; }
+    public void setFromAccount(AccountModel fromAccount) { this.fromAccount = fromAccount; }
+    public void setToAccount(AccountModel toAccount) { this.toAccount = toAccount; }
+    public void setType(String type) { this.type = type; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
 }
