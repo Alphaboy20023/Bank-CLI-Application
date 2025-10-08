@@ -28,6 +28,10 @@ public class UserModel {
     @Size(min = 8)
     private String password;
 
+    @NotBlank
+    @Size(min = 4)
+    private String pin;
+
     @Column
     private String username;
 
@@ -60,10 +64,11 @@ public class UserModel {
     public UserModel() {
     }
 
-    public UserModel(String email, String password, String username) {
+    public UserModel(String email, String password, String username, String pin) {
         this.email = email;
         setPassword(password);
         this.username = username;
+        this.pin = pin;
     }
 
     public void setAccount(AccountModel account) {
@@ -90,6 +95,10 @@ public class UserModel {
         return password;
     }
 
+    public String getPin() {
+        return pin;
+    }
+
     public String getUsername() {
         return username;
     }
@@ -114,6 +123,10 @@ public class UserModel {
    
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public void setPin(String pin) {
+        this.pin = pin;
     }
 
     public void setUsername(String username) {
